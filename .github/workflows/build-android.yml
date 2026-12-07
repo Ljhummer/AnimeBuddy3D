@@ -1,0 +1,43 @@
+
+name: Build AnimeBuddy Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AnimeBuddy3D-source-updated.zip'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          unzip -q AnimeBuddy3D-source-updated.zip -d workspace
+          test -f workspace/AnimeBuddy3D/app/build.gradle.kts
+
+      - name: Build APK
+        run: gradle -p workspace/AnimeBuddy3D :app:assembleDebug --no-daemon
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeBuddy3D-debug-apk
+          path: workspace/AnimeBuddy3D/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
